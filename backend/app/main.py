@@ -1,7 +1,9 @@
 import httpx
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel, Field
+
+from backend.app.core.security import verify_api_token
 
 from backend.app.intelligence.providers.ollama import OllamaProvider
 from backend.app.memory.conversation import ConversationManager
@@ -36,7 +38,7 @@ async def health():
     return {"status": "online", "assistant": "Adonis"}
 
 
-@app.post("/conversations", response_model=ConversationResponse)
+@app.post("/conversations", response_model=ConversationResponse, dependencies=[Depends(verify_api_token)])
 async def create_conversation():
     conversation_id = conversation_manager.create_conversation()
 
@@ -45,7 +47,7 @@ async def create_conversation():
     )
 
 
-@app.get("/conversations/{conversation_id}")
+@app.get("/conversations/{conversation_id}", dependencies=[Depends(verify_api_token)])
 async def get_conversation(conversation_id: str):
     try:
         history = conversation_manager.get_history(conversation_id)
@@ -62,7 +64,7 @@ async def get_conversation(conversation_id: str):
         )
 
 
-@app.delete("/conversations/{conversation_id}")
+@app.delete("/conversations/{conversation_id}", dependencies=[Depends(verify_api_token)])
 async def delete_conversation(conversation_id: str):
     try:
         conversation_manager.delete_conversation(conversation_id)
@@ -79,7 +81,7 @@ async def delete_conversation(conversation_id: str):
         )
 
 
-@app.post("/chat", response_model=ChatResponse)
+@app.post("/chat", response_model=ChatResponse, dependencies=[Depends(verify_api_token)])
 async def chat(request: ChatRequest):
     try:
         history = conversation_manager.get_history(
