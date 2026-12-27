@@ -1,7 +1,7 @@
 
 # Adonis Security Policy
 
-Version: 1.0  
+Version: 1.0
 Status: Foundational security requirements
 
 ## 1. Purpose
@@ -93,19 +93,29 @@ New capabilities must not bypass the security gateway.
 
 ## 9. Current Security Limitations
 
-The following protections are requirements, not yet fully implemented:
+The following protections are implemented:
 
-- Owner authentication and session management.
+- Bearer-token authentication for protected API endpoints.
+- Centralized environment-based configuration.
+- Local API development binding.
+- Git exclusions for environment secrets.
+
+The following protections are requirements but are not yet fully implemented:
+
+- Dedicated owner identity and session management.
 - Device authorization.
 - Security gateway and approval workflow.
 - Persistent data encryption.
 - Sandboxed tool execution.
 - Security audit logging.
-- Prompt-injection resistance and security testing.
+- Comprehensive prompt-injection resistance and security testing.
 
-Until implemented, Adonis must remain a local development prototype.
-It must not be trusted with unrestricted access to sensitive files,
-credentials, or external systems.
+The current authentication mechanism uses a shared API token.
+It does not yet provide device-specific identity, token revocation,
+or encrypted network transport.
+
+Until the remaining protections are implemented, Adonis must remain
+a local development prototype.
 
 ## 10. Security Changes
 
