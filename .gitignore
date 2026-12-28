@@ -7,6 +7,11 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
+# Test and coverage reports
+.coverage
+.coverage.*
+htmlcov/
+
 # Virtual environments
 .venv/
 venv/
