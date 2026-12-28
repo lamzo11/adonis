@@ -1,18 +1,12 @@
-import os
-
 import httpx
+
+from backend.app.core.config import Settings
 
 
 class OllamaProvider:
-    def __init__(self):
-        self.base_url = os.getenv(
-            "ADONIS_OLLAMA_URL",
-            "http://localhost:11434"
-        )
-        self.model = os.getenv(
-            "ADONIS_MODEL",
-            "qwen3:4b"
-        )
+    def __init__(self, settings: Settings):
+        self.base_url = settings.ollama_url
+        self.model = settings.model
 
     async def chat(self, messages: list[dict[str, str]]) -> str:
         async with httpx.AsyncClient(timeout=120.0) as client:
@@ -29,4 +23,3 @@ class OllamaProvider:
 
             result = response.json()
             return result["message"]["content"]
-

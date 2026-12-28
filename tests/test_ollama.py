@@ -3,9 +3,9 @@ import pytest
 import asyncio
 
 import httpx
+from backend.app.core.config import Settings
 
 from backend.app.intelligence.providers.ollama import OllamaProvider
-
 
 def test_ollama_provider_returns_assistant_response(monkeypatch):
     original_async_client = httpx.AsyncClient
@@ -46,7 +46,14 @@ def test_ollama_provider_returns_assistant_response(monkeypatch):
         mock_async_client
     )
 
-    provider = OllamaProvider()
+    settings = Settings(
+        _env_file=None,
+        ollama_url="http://test-ollama:11434",
+        model="qwen3:4b",
+        api_token="test-token"
+    )
+
+    provider = OllamaProvider(settings)
 
     result = asyncio.run(
         provider.chat([
@@ -78,7 +85,14 @@ def test_ollama_provider_raises_error_on_http_failure(monkeypatch):
         mock_async_client
     )
 
-    provider = OllamaProvider()
+    settings = Settings(
+        _env_file=None,
+        ollama_url="http://test-ollama:11434",
+        model="qwen3:4b",
+        api_token="test-token"
+    )
+
+    provider = OllamaProvider(settings)
 
     with pytest.raises(httpx.HTTPStatusError):
         asyncio.run(

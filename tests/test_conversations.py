@@ -1,14 +1,19 @@
 import httpx
 
+from backend.app import main
+from backend.app.intelligence.dependencies import get_llm_provider
 
-def test_provider_failure_returns_503(client, auth_headers, monkeypatch):
+
+def test_provider_failure_returns_503(client, auth_headers):
     conversation_id = create_conversation(client, auth_headers)
 
-    async def failing_chat(messages):
-        raise httpx.ConnectError("Ollama unavailable")
+    class FailingLLMProvider:
+        async def chat(self, messages: list[dict[str, str]]) -> str:
+            raise httpx.ConnectError("Ollama unavailable")
 
-    from backend.app import main
-    monkeypatch.setattr(main.llm, "chat", failing_chat)
+    main.app.dependency_overrides[get_llm_provider] = (
+        lambda: FailingLLMProvider()
+    )
 
     response = client.post(
         "/chat",
@@ -27,7 +32,6 @@ def test_provider_failure_returns_503(client, auth_headers, monkeypatch):
     )
 
     assert history_response.json()["messages"] == []
-
 
 
 def create_conversation(client, auth_headers):

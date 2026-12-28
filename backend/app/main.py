@@ -5,7 +5,9 @@ from pydantic import BaseModel, Field
 
 from backend.app.core.security import verify_api_token
 
-from backend.app.intelligence.providers.ollama import OllamaProvider
+from backend.app.intelligence.dependencies import get_llm_provider
+from backend.app.intelligence.provider import LLMProvider
+
 from backend.app.memory.conversation import ConversationManager
 
 
@@ -15,7 +17,6 @@ app = FastAPI(
     version="0.2.0"
 )
 
-llm = OllamaProvider()
 conversation_manager = ConversationManager()
 
 
@@ -82,7 +83,10 @@ async def delete_conversation(conversation_id: str):
 
 
 @app.post("/chat", response_model=ChatResponse, dependencies=[Depends(verify_api_token)])
-async def chat(request: ChatRequest):
+async def chat(
+    request: ChatRequest,
+    llm: LLMProvider = Depends(get_llm_provider)
+):
     try:
         history = conversation_manager.get_history(
             request.conversation_id
