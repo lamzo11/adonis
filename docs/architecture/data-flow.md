@@ -22,24 +22,27 @@ The current chat lifecycle consists of the following stages:
 ## 3. Current chat data flow
 
 ```mermaid
-flowchart TD
-    A[User / Client] --> B[POST /chat]
-    B --> C[Bearer Token Validation]
-    C -->|Invalid| D[401 Unauthorized]
-    C -->|Valid| E[Request Validation]
-    E -->|Invalid| F[422 Validation Error]
-    E -->|Valid| G[Retrieve Conversation]
-    G -->|Not found| H[404 Not Found]
-    G -->|Found| I[Prepare Message History]
-    I --> J[Ollama Provider]
-    J --> K[Ollama API]
-    K --> L[Qwen3 4B]
-    L --> K
-    K --> J
-    J -->|Success| M[Update Conversation History]
-    J -->|Provider Error| N[503 Service Unavailable]
-    M --> O[Return Chat Response]
-    O --> A
+ flowchart TD
+    A[User / Client] --> B[FastAPI Application]
+    B --> C[Chat Router]
+    C --> D[Bearer Token Validation]
+    D -->|Invalid| E[401 Unauthorized]
+    D -->|Valid| F[Request Validation]
+    F -->|Invalid| G[422 Validation Error]
+    F -->|Valid| H[Chat Route Handler]
+    H --> I[Conversation Manager]
+    I -->|Not found| J[404 Not Found]
+    I -->|Found| K[Prepare Message History]
+    K --> L[LLM Provider Interface]
+    L --> M[Ollama Provider]
+    M --> N[Ollama API]
+    N --> O[Qwen3 4B]
+    O --> N
+    N --> M
+    M -->|Success| P[Update Conversation History]
+    M -->|Provider Error| Q[503 Service Unavailable]
+    P --> R[Return Chat Response]
+    R --> A
 ```
 
 ## 4. Detailed processing stages

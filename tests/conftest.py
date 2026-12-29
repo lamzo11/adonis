@@ -2,6 +2,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.app.memory.dependencies import conversation_manager
 from backend.app import main
 from backend.app.core.config import get_settings
 from backend.app.intelligence.dependencies import get_llm_provider
@@ -17,7 +18,7 @@ def client(monkeypatch):
     monkeypatch.setenv("ADONIS_API_TOKEN", "test-secret-token")
 
     get_settings.cache_clear()
-    main.conversation_manager.conversations.clear()
+    conversation_manager.conversations.clear()
 
     main.app.dependency_overrides[get_llm_provider] = (
         lambda: FakeLLMProvider()
@@ -27,7 +28,7 @@ def client(monkeypatch):
         yield test_client
 
     main.app.dependency_overrides.clear()
-    main.conversation_manager.conversations.clear()
+    conversation_manager.conversations.clear()
     get_settings.cache_clear()
 
 

@@ -13,7 +13,23 @@ The current API supports:
 - Conversation deletion.
 - Sending messages to the assistant.
 
-## 2. Base URL
+## 2. API implementation structure
+
+The HTTP API is implemented using FastAPI and organized into dedicated modules:
+
+| Location | Responsibility |
+|---|---|
+| `backend/app/main.py` | Creates the application and registers API routers |
+| `backend/app/api/routes/chat.py` | Handles chat requests |
+| `backend/app/api/routes/conversations.py` | Handles conversation operations |
+| `backend/app/api/schemas/chat.py` | Defines request and response models |
+| `backend/app/core/security.py` | Handles bearer-token authentication |
+
+The route handlers use FastAPI dependency injection to access the LLM provider and conversation manager.
+
+The API behavior and endpoint definitions described below reflect the current implementation.
+
+## 3. Base URL
 
 During local development, the API is available at:
 
@@ -23,7 +39,7 @@ http://127.0.0.1:8000
 
 The backend is intended to remain accessible through localhost during the current development stage.
 
-## 3. Authentication
+## 4. Authentication
 
 All endpoints except `GET /health` require bearer-token authentication.
 
@@ -48,9 +64,9 @@ Replace `YOUR_API_TOKEN` with the value configured through `ADONIS_API_TOKEN` in
 The API currently uses a single shared bearer token. Individual user accounts and device-specific authentication
 are not yet implemented.
 
-## 4. Endpoint reference
+## 5. Endpoint reference
 
-### 4.1 Health check
+### 5.1 Health check
 
 **Method:** `GET`
 
@@ -80,7 +96,7 @@ Host: 127.0.0.1:8000
 
 **Success status:** `200 OK`
 
-### 4.2 Create a conversation
+### 5.2 Create a conversation
 
 **Method:** `POST`
 
@@ -112,7 +128,7 @@ Authorization: Bearer YOUR_API_TOKEN
 
 **Success status:** `200 OK`
 
-### 4.3 Retrieve conversation history
+### 5.3 Retrieve conversation history
 
 **Method:** `GET`
 
@@ -165,7 +181,7 @@ Authorization: Bearer YOUR_API_TOKEN
 | 401 | Authentication required or invalid token |
 | 404 | Conversation not found |
 
-### 4.4 Delete a conversation
+### 5.4 Delete a conversation
 
 **Method:** `DELETE`
 
@@ -209,7 +225,7 @@ Authorization: Bearer YOUR_API_TOKEN
 | 401 | Authentication required or invalid token |
 | 404 | Conversation not found |
 
-### 4.5 Send a chat message
+### 5.5 Send a chat message
 
 **Method:** `POST`
 
@@ -269,7 +285,7 @@ Content-Type: application/json
 | 422 | Invalid request data |
 | 503 | Language model provider unavailable |
 
-## 5. Complete conversation workflow
+## 6. Complete conversation workflow
 
 A typical interaction with Adonis follows this sequence.
 
@@ -330,7 +346,7 @@ DELETE /conversations/example-conversation-id
 Authorization: Bearer YOUR_API_TOKEN
 ```
 
-## 6. HTTP status codes
+## 7. HTTP status codes
 
 The following status codes are currently relevant to the API.
 
@@ -342,7 +358,7 @@ The following status codes are currently relevant to the API.
 | 422 | Request validation failed |
 | 503 | Language model provider unavailable |
 
-## 7. Request validation
+## 8. Request validation
 
 The `/chat` endpoint uses Pydantic request validation.
 
@@ -352,7 +368,7 @@ Invalid requests are rejected by FastAPI before the endpoint executes.
 
 The current API does not define a custom error response schema for validation errors.
 
-## 8. API limitations
+## 9. API limitations
 
 The current API is an early development interface.
 
@@ -367,7 +383,7 @@ Known limitations include:
 - There is no device-specific access control.
 - There is no rate-limiting mechanism.
 
-## 9. Future API improvements
+## 10. Future API improvements
 
 Potential future additions include:
 
@@ -382,7 +398,7 @@ Potential future additions include:
 
 These endpoints must be documented when implemented.
 
-## 10. Interactive API documentation
+## 11. Interactive API documentation
 
 FastAPI automatically generates interactive API documentation.
 

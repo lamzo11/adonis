@@ -10,23 +10,67 @@ The document distinguishes between implemented components and planned components
 
 ## 2. Backend application
 
-**Location:** `backend/app/main.py`
+**Location:** `backend/app/`
 
 **Technology:** FastAPI
 
 **Status:** Implemented
 
-The backend application is the entry point for HTTP communication with Adonis.
+The backend application is organized into dedicated modules that separate
+application initialization, HTTP routes, and request/response schemas.
 
-### Responsibilities
+### 2.1 Application entry point
 
-- Expose the application's HTTP API.
-- Validate incoming requests.
-- Apply authentication to protected endpoints.
-- Coordinate conversation management and language model interactions.
-- Return structured responses and HTTP errors.
+**File:** `main.py`
 
-### Current endpoints
+The application entry point is responsible for:
+
+- Creating the FastAPI application.
+- Defining application metadata.
+- Registering API routers.
+- Exposing the public health endpoint.
+
+It does not directly implement the chat or conversation endpoints.
+
+### 2.2 API routes
+
+**Location:** `api/routes/`
+
+The route modules handle incoming HTTP requests.
+
+| File | Responsibility |
+|---|---|
+| `chat.py` | Handles chat requests and coordinates conversation history with the LLM provider |
+| `conversations.py` | Handles conversation creation, retrieval, and deletion |
+
+Both routers apply bearer-token authentication to their endpoints.
+
+### 2.3 API schemas
+
+**Location:** `api/schemas/`
+
+**File:** `chat.py`
+
+Defines the Pydantic models used to validate chat requests and structure API responses.
+
+Current models:
+
+- `ChatRequest`
+- `ChatResponse`
+- `ConversationResponse`
+
+### 2.4 Dependency providers
+
+Dependencies are provided through dedicated modules:
+
+| File | Responsibility |
+|---|---|
+| `intelligence/dependencies.py` | Provides the configured LLM provider |
+| `memory/dependencies.py` | Provides the shared conversation manager |
+
+FastAPI dependency injection allows these components to be supplied to route handlers and replaced during testing.
+
+### 2.5 Current endpoints
 
 | Method | Endpoint | Purpose | Authentication |
 |---|---|---|---|

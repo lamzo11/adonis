@@ -45,21 +45,24 @@ The current application follows this request flow:
 
 ```mermaid
 flowchart TD
-    A[Client / Swagger UI] --> B[FastAPI]
-    B --> C{Authentication}
-    C -->|Valid token| D[API Endpoint]
-    C -->|Invalid token| E[401 Unauthorized]
-    D --> F[Conversation Manager]
-    F --> G[LLM Provider Interface]
-    G --> H[Ollama Provider]
-    H --> I[Ollama Local API]
-    I --> J[Qwen3 4B]
+    A[Client / Swagger UI] --> B[FastAPI Application]
+    B --> C[API Router]
+    C --> D{Authentication}
+    D -->|Invalid token| E[401 Unauthorized]
+    D -->|Valid token| F[Route Handler]
+    F --> G[Conversation Manager]
+    G --> H[LLM Provider Interface]
+    H --> I[Ollama Provider]
+    I --> J[Ollama Local API]
+    J --> K[Qwen3 4B]
+    K --> J
     J --> I
-    I --> H
-    H --> F
-    F --> B
+    I --> F
+    F --> G
+    G --> B
     B --> A
 ```
+The API is organized into dedicated route modules for chat and conversation management. Request and response models are defined separately in the API schemas module.
 
 The diagram represents the current chat flow. The health endpoint is publicly accessible and does not require authentication.
 
@@ -68,6 +71,13 @@ The diagram represents the current chat flow. The health endpoint is publicly ac
 ### 4.1 Backend API
 
 **Technology:** Python, FastAPI
+
+The backend is organized into the following modules:
+
+- **Application entry point (`main.py`):** Creates the FastAPI application and registers routers.
+- **API routes (`api/routes/`):** Handles chat and conversation HTTP requests.
+- **API schemas (`api/schemas/`):** Defines request and response models.
+- **Dependency providers:** Supplies the LLM provider and conversation manager to route handlers.
 
 The backend exposes HTTP endpoints for:
 
