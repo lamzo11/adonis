@@ -30,8 +30,9 @@ Currently, the Ollama provider is the only implemented provider.
 
 The application is organized into independent modules:
 
-- **API layer:** Receives and handles HTTP requests.
-- **Intelligence layer:** Communicates with language models.
+- **API layer:** Receives HTTP requests, validates input, and returns responses.
+- **Services layer:** Coordinates application workflows and business logic.
+- **Intelligence layer:** Communicates with language models through a common provider interface.
 - **Memory layer:** Manages conversation history.
 - **Core layer:** Contains shared configuration and security functionality.
 
@@ -49,17 +50,25 @@ flowchart TD
     B --> C[API Router]
     C --> D{Authentication}
     D -->|Invalid token| E[401 Unauthorized]
-    D -->|Valid token| F[Route Handler]
-    F --> G[Conversation Manager]
-    G --> H[LLM Provider Interface]
-    H --> I[Ollama Provider]
-    I --> J[Ollama Local API]
-    J --> K[Qwen3 4B]
+    D -->|Valid token| F[Chat Route]
+    F --> G[ChatService]
+
+    G -->|Retrieve history| H[Conversation Manager]
+    H --> G
+
+    G -->|Generate response| I[LLM Provider Interface]
+    I --> J[Ollama Provider]
+    J --> K[Ollama Local API]
+    K --> L[Qwen3 4B]
+
+    L --> K
     K --> J
     J --> I
-    I --> F
-    F --> G
-    G --> B
+    I --> G
+
+    G -->|Store messages| H
+    G --> F
+    F --> B
     B --> A
 ```
 The API is organized into dedicated route modules for chat and conversation management. Request and response models are defined separately in the API schemas module.
@@ -77,7 +86,8 @@ The backend is organized into the following modules:
 - **Application entry point (`main.py`):** Creates the FastAPI application and registers routers.
 - **API routes (`api/routes/`):** Handles chat and conversation HTTP requests.
 - **API schemas (`api/schemas/`):** Defines request and response models.
-- **Dependency providers:** Supplies the LLM provider and conversation manager to route handlers.
+- **Application services (`services/`):** Coordinates application workflows, including the chat process.
+- **Dependency providers:** Supplies the required components to routes and services through FastAPI dependency injection.
 
 The backend exposes HTTP endpoints for:
 
@@ -89,7 +99,19 @@ The backend exposes HTTP endpoints for:
 
 Protected endpoints require a bearer token.
 
-### 4.2 Intelligence layer
+### 4.2 Application services
+
+The services layer contains application-level logic and coordinates interactions between the API, memory, and intelligence components.
+
+The current implementation includes:
+
+- **ChatService:** Retrieves conversation history, prepares messages for the LLM provider, requests a response, and updates conversation history.
+
+The service layer keeps application workflows separate from HTTP request handling.
+
+Additional services may be introduced as the application grows.
+
+### 4.3 Intelligence layer
 
 **Technology:** Python, Ollama
 
@@ -103,7 +125,7 @@ The current implementation uses:
 
 The provider interface is defined independently from its implementation.
 
-### 4.3 Memory layer
+### 4.4 Memory layer
 
 The current memory component manages conversation histories in application memory.
 
@@ -118,7 +140,7 @@ It supports:
 
 Persistent storage is planned for a future development stage.
 
-### 4.4 Core configuration and security
+### 4.5 Core configuration and security
 
 The core module currently contains:
 

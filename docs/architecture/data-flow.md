@@ -13,16 +13,17 @@ The current chat lifecycle consists of the following stages:
 1. Request reception.
 2. Authentication.
 3. Request validation.
-4. Conversation retrieval.
-5. Context preparation.
-6. Language model inference.
-7. Conversation history update.
-8. Response delivery.
+4. Chat service invocation.
+5. Conversation retrieval.
+6. Context preparation.
+7. Language model inference.
+8. Conversation history update.
+9. Response delivery.
 
 ## 3. Current chat data flow
 
 ```mermaid
- flowchart TD
+flowchart TD
     A[User / Client] --> B[FastAPI Application]
     B --> C[Chat Router]
     C --> D[Bearer Token Validation]
@@ -30,19 +31,37 @@ The current chat lifecycle consists of the following stages:
     D -->|Valid| F[Request Validation]
     F -->|Invalid| G[422 Validation Error]
     F -->|Valid| H[Chat Route Handler]
-    H --> I[Conversation Manager]
-    I -->|Not found| J[404 Not Found]
-    I -->|Found| K[Prepare Message History]
-    K --> L[LLM Provider Interface]
-    L --> M[Ollama Provider]
-    M --> N[Ollama API]
-    N --> O[Qwen3 4B]
-    O --> N
-    N --> M
-    M -->|Success| P[Update Conversation History]
-    M -->|Provider Error| Q[503 Service Unavailable]
-    P --> R[Return Chat Response]
-    R --> A
+
+    H --> I[ChatService]
+    I --> J[Retrieve Conversation History]
+    J --> K[Conversation Manager]
+    K -->|Not found| L[KeyError]
+    L --> H
+    H --> M[404 Not Found]
+    K -->|Found| N[Prepare Message History]
+
+    N --> O[LLM Provider Interface]
+    O --> P[Ollama Provider]
+    P --> Q[Ollama API]
+    Q --> R[Qwen3 4B]
+
+    R --> Q
+    Q --> P
+    P -->|Success| O
+    O --> I
+
+    P -->|HTTP Error| I
+    I -->|Propagate exception| H
+    H --> S[503 Service Unavailable]
+
+    I --> T[Update Conversation History]
+    T --> K
+    K --> I
+
+    I --> U[Return Assistant Response]
+    U --> H
+    H --> V[Return Chat Response]
+    V --> A
 ```
 
 ## 4. Detailed processing stages
@@ -94,21 +113,23 @@ Invalid requests are rejected before the chat endpoint processes them.
 
 ### 4.4 Conversation retrieval
 
-The backend uses the supplied conversation identifier to retrieve the corresponding history from `ConversationManager`.
+The `ChatService` uses the supplied conversation identifier to retrieve the corresponding history from `ConversationManager`.
 
-If the conversation does not exist, the backend returns HTTP 404.
+If the conversation does not exist, `ConversationManager` raises a `KeyError`. The chat route catches this exception and returns HTTP 404.
 
 ### 4.5 Context preparation
 
-The existing conversation history is combined with the new user message.
+The `ChatService` combines the existing conversation history with the new user message.
 
-The resulting message list is passed to the LLM provider.
+The resulting message list is passed to the LLM provider through the `LLMProvider` interface.
 
 The current implementation does not yet perform advanced context selection, summarization, or token-budget management.
 
 ### 4.6 Language model inference
 
-The Ollama provider sends an asynchronous HTTP request to the local Ollama API.
+The `ChatService` calls the LLM provider interface, which delegates the request to the configured provider implementation.
+
+The current Ollama provider sends an asynchronous HTTP request to the local Ollama API.
 
 The request includes:
 
@@ -120,7 +141,7 @@ Ollama processes the request using the selected model, currently Qwen3 4B.
 
 ### 4.7 Conversation history update
 
-If the provider returns a successful response, the backend appends two messages to the conversation history:
+After receiving a successful response from the LLM provider, the `ChatService` uses `ConversationManager` to append two messages to the conversation history:
 
 1. The user's message.
 2. The assistant's response.
@@ -195,6 +216,7 @@ Conversation history should not automatically become permanent memory.
 
 ## 7. Error handling
 
+The chat route maps exceptions raised during service execution to appropriate HTTP responses.
 The current chat endpoint handles the following expected errors:
 
 | Situation | HTTP status | Behavior |

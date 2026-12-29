@@ -40,7 +40,7 @@ The route modules handle incoming HTTP requests.
 
 | File | Responsibility |
 |---|---|
-| `chat.py` | Handles chat requests and coordinates conversation history with the LLM provider |
+| `chat.py` | Handles incoming chat requests and delegates the chat workflow to `ChatService` |
 | `conversations.py` | Handles conversation creation, retrieval, and deletion |
 
 Both routers apply bearer-token authentication to their endpoints.
@@ -67,10 +67,41 @@ Dependencies are provided through dedicated modules:
 |---|---|
 | `intelligence/dependencies.py` | Provides the configured LLM provider |
 | `memory/dependencies.py` | Provides the shared conversation manager |
+| `services/dependencies.py` | Constructs `ChatService` with its required dependencies |
 
 FastAPI dependency injection allows these components to be supplied to route handlers and replaced during testing.
 
-### 2.5 Current endpoints
+### 2.5 Application services
+
+**Location:** `services/`
+
+**Status:** Partially implemented.
+
+The services module contains application-level logic that coordinates operations across different components.
+
+#### Chat service
+
+**File:** `chat.py`
+
+The `ChatService` coordinates the chat workflow.
+
+Responsibilities:
+- Retrieve the conversation history.
+- Prepare the messages sent to the LLM provider.
+- Request an assistant response.
+- Store the user's message and the assistant's response in conversation history.
+
+The service depends on the `LLMProvider` interface and the `ConversationManager`.
+
+It does not handle HTTP requests, responses, or HTTP-specific error handling.
+
+#### Service dependencies
+
+**File:** `dependencies.py`
+
+Provides the `ChatService` instance by injecting its required dependencies through FastAPI dependency injection.
+
+### 2.6 Current endpoints
 
 | Method | Endpoint | Purpose | Authentication |
 |---|---|---|---|
@@ -216,16 +247,7 @@ Long-term memory should be designed separately from raw conversation history.
 
 The following components are part of the intended architecture but have not yet been implemented.
 
-### 6.1 Application services
-
-Will contain business logic that currently resides in API endpoints.
-
-Potential services:
-- `ChatService`
-- `ConversationService`
-- `MemoryService`
-
-### 6.2 Security gateway
+### 6.1 Security gateway
 
 Will validate and authorize operations involving external tools.
 
@@ -236,17 +258,17 @@ It should enforce:
 - Execution restrictions.
 - Audit logging.
 
-### 6.3 Knowledge and document processing
+### 6.2 Knowledge and document processing
 
 Will manage document ingestion, indexing, retrieval, and the use of relevant documents as context for the assistant.
 
-### 6.4 Tool integration system
+### 6.3 Tool integration system
 
 Will provide controlled access to external applications, services, and local capabilities.
 
 Tools must not have unrestricted access to the system.
 
-### 6.5 User interface
+### 6.4 User interface
 
 A future dashboard and voice interface will provide alternative ways to interact with Adonis.
 
@@ -275,7 +297,7 @@ The following rules should be maintained:
 | Ollama provider | Implemented |
 | Conversation manager | Implemented |
 | Persistent storage | Planned |
-| Application services | Planned |
+| Application services | Partially implemented |
 | Long-term memory | Planned |
 | Security gateway | Planned |
 | Document processing | Planned |

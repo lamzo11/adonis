@@ -20,12 +20,18 @@ The HTTP API is implemented using FastAPI and organized into dedicated modules:
 | Location | Responsibility |
 |---|---|
 | `backend/app/main.py` | Creates the application and registers API routers |
-| `backend/app/api/routes/chat.py` | Handles chat requests |
+| `backend/app/api/routes/chat.py` | Handles chat HTTP requests and delegates processing to `ChatService` |
 | `backend/app/api/routes/conversations.py` | Handles conversation operations |
 | `backend/app/api/schemas/chat.py` | Defines request and response models |
+| `backend/app/services/chat.py` | Coordinates the chat workflow |
+| `backend/app/services/dependencies.py` | Provides `ChatService` and injects its dependencies |
+| `backend/app/intelligence/dependencies.py` | Provides the configured LLM provider |
+| `backend/app/memory/dependencies.py` | Provides the shared conversation manager |
 | `backend/app/core/security.py` | Handles bearer-token authentication |
 
-The route handlers use FastAPI dependency injection to access the LLM provider and conversation manager.
+FastAPI dependency injection supplies the required components to route handlers and application services.
+
+The chat route receives a `ChatService` instance, which coordinates the conversation manager and LLM provider.
 
 The API behavior and endpoint definitions described below reflect the current implementation.
 
@@ -237,10 +243,11 @@ Authorization: Bearer YOUR_API_TOKEN
 
 Sends a message to Adonis within an existing conversation.
 
-The backend retrieves the conversation history, adds the new user message to the context,
-and sends it to the configured language model provider.
+The chat route delegates the processing workflow to `ChatService`.
 
-After a successful response, both the user message and assistant response are appended to the conversation history.
+The service retrieves the conversation history, combines it with the new user message, and sends the resulting context to the configured language model provider.
+
+After a successful response, the service appends both the user message and assistant response to the conversation history.
 
 **Request body:**
 

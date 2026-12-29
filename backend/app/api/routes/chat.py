@@ -4,10 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from backend.app.api.schemas.chat import ChatRequest, ChatResponse
 from backend.app.core.security import verify_api_token
-from backend.app.intelligence.dependencies import get_llm_provider
-from backend.app.intelligence.provider import LLMProvider
-from backend.app.memory.conversation import ConversationManager
-from backend.app.memory.dependencies import get_conversation_manager
+from backend.app.services.chat import ChatService
+from backend.app.services.dependencies import get_chat_service
 
 
 router = APIRouter(
@@ -20,32 +18,12 @@ router = APIRouter(
 @router.post("", response_model=ChatResponse)
 async def chat(
     request: ChatRequest,
-    llm: LLMProvider = Depends(get_llm_provider),
-    conversation_manager: ConversationManager = Depends(
-        get_conversation_manager
-    )
+    chat_service: ChatService = Depends(get_chat_service)
 ):
     try:
-        history = conversation_manager.get_history(
-            request.conversation_id
-        )
-
-        messages = history + [
-            {"role": "user", "content": request.message}
-        ]
-
-        answer = await llm.chat(messages)
-
-        conversation_manager.add_message(
-            request.conversation_id,
-            "user",
-            request.message
-        )
-
-        conversation_manager.add_message(
-            request.conversation_id,
-            "assistant",
-            answer
+        answer = await chat_service.send_message(
+            conversation_id=request.conversation_id,
+            message=request.message
         )
 
         return ChatResponse(
