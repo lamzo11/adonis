@@ -172,6 +172,46 @@ The health endpoint is publicly accessible:
 curl http://127.0.0.1:8000/health
 ```
 
+### 8. API testing Helper
+
+Adonis includes a small shell script for making authenticated API requests during local development.
+
+The `scripts/adonis-curl.sh` helper automatically loads `ADONIS_API_TOKEN` from the local `.env` file and adds it to outgoing requests.
+
+**Usage:**
+
+```bash
+./scripts/adonis-curl.sh [curl options] URL
+```
+
+**Examples:**
+
+Create a conversation:
+
+```bash
+./scripts/adonis-curl.sh -X POST http://127.0.0.1:8000/conversations
+```
+
+Retrieve a conversation:
+
+```bash
+./scripts/adonis-curl.sh http://127.0.0.1:8000/conversations/YOUR_CONVERSATION_ID
+```
+
+Send a message:
+
+```bash
+./scripts/adonis-curl.sh -X POST http://127.0.0.1:8000/chat \
+  -H "Content-Type: application/json" \
+  -d '{"conversation_id":"YOUR_CONVERSATION_ID","message":"Hello Adonis!"}'
+```
+
+**Requirements:**
+- Adonis must be running locally.
+- A valid `ADONIS_API_TOKEN` must be configured in `.env`.
+- The `.env` file must remain excluded from version control.
+
+
 ## Security
 
 Security is a fundamental design requirement for Adonis.
