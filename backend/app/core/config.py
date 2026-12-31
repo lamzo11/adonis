@@ -1,5 +1,5 @@
 from functools import lru_cache
-
+from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     model: str = "qwen3:4b"
 
     api_token: str
+
+    
+    database_path: Path = Path.home() / ".local/share/adonis/adonis.db"
 
     model_config = SettingsConfigDict(
         env_file=".env",

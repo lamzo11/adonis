@@ -2,7 +2,7 @@ import pytest
 
 from backend.app.memory.conversation import ConversationManager
 from backend.app.services.chat import ChatService
-
+from backend.app.memory.repositories.sqlite import SQLiteConversationRepository
 
 class FakeLLMProvider:
     def __init__(self):
@@ -19,10 +19,13 @@ class FailingLLMProvider:
 
 
 @pytest.mark.anyio
-async def test_send_message_stores_conversation_history():
+async def test_send_message_stores_conversation_history(tmp_path):
     # Arrange
     llm = FakeLLMProvider()
-    conversation_manager = ConversationManager()
+    repository = SQLiteConversationRepository(
+        tmp_path / "test_adonis.db"
+    )
+    conversation_manager = ConversationManager(repository)
 
     conversation_id = conversation_manager.create_conversation()
 
@@ -51,10 +54,13 @@ async def test_send_message_stores_conversation_history():
 
 
 @pytest.mark.anyio
-async def test_send_message_does_not_store_history_when_provider_fails():
+async def test_send_message_does_not_store_history_when_provider_fails(tmp_path):
     # Arrange
     llm = FailingLLMProvider()
-    conversation_manager = ConversationManager()
+    repository = SQLiteConversationRepository(
+        tmp_path / "test_adonis.db"
+    )
+    conversation_manager = ConversationManager(repository)
 
     conversation_id = conversation_manager.create_conversation()
 
@@ -83,10 +89,13 @@ async def test_send_message_does_not_store_history_when_provider_fails():
 
 
 @pytest.mark.anyio
-async def test_send_message_includes_previous_conversation_history():
+async def test_send_message_includes_previous_conversation_history(tmp_path):
     # Arrange
     llm = FakeLLMProvider()
-    conversation_manager = ConversationManager()
+    repository = SQLiteConversationRepository(
+        tmp_path / "test_adonis.db"
+    )
+    conversation_manager = ConversationManager(repository)
 
     conversation_id = conversation_manager.create_conversation()
 
@@ -116,10 +125,13 @@ async def test_send_message_includes_previous_conversation_history():
 
 
 @pytest.mark.anyio
-async def test_conversations_are_isolated():
+async def test_conversations_are_isolated(tmp_path):
     # Arrange
     llm = FakeLLMProvider()
-    conversation_manager = ConversationManager()
+    repository = SQLiteConversationRepository(
+        tmp_path / "test_adonis.db"
+    )
+    conversation_manager = ConversationManager(repository)
 
     conversation_a = conversation_manager.create_conversation()
     conversation_b = conversation_manager.create_conversation()
