@@ -21,3 +21,13 @@ class ConversationRepository(Protocol):
 
     def delete_conversation(self, conversation_id: str) -> None:
         ...
+
+    def list_conversations(self) -> list[dict[str, str]]:
+        ...
+
+    def rename_conversation(
+        self,
+        conversation_id: str,
+        title: str
+    ) -> None:
+        ...
