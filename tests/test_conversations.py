@@ -193,3 +193,65 @@ def test_chat_with_missing_message_returns_422(client, auth_headers):
     )
 
     assert response.status_code == 422
+
+def test_list_conversations(client, auth_headers):
+    client.post(
+        "/conversations",
+        headers=auth_headers
+    )
+
+    response = client.get(
+        "/conversations",
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+
+    conversations = response.json()
+
+    assert len(conversations) == 1
+    assert conversations[0]["title"] == "New conversation"
+    assert "conversation_id" in conversations[0]
+    assert "created_at" in conversations[0]
+    assert "updated_at" in conversations[0]
+
+def test_rename_conversation(client, auth_headers):
+    creation = client.post(
+        "/conversations",
+        headers=auth_headers
+    )
+    conversation_id = creation.json()["conversation_id"]
+
+    response = client.patch(
+        f"/conversations/{conversation_id}",
+        headers=auth_headers,
+        json={"title": "My project"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "My project"
+
+    listing = client.get(
+        "/conversations",
+        headers=auth_headers
+    )
+
+    assert listing.json()[0]["title"] == "My project"
+
+def test_rename_nonexistent_conversation(client, auth_headers):
+    response = client.patch(
+        "/conversations/unknown-id",
+        headers=auth_headers,
+        json={"title": "My project"}
+    )
+
+    assert response.status_code == 404
+
+def test_rename_conversation_with_empty_title(client, auth_headers):
+    response = client.patch(
+        "/conversations/unknown-id",
+        headers=auth_headers,
+        json={"title": ""}
+    )
+
+    assert response.status_code == 422

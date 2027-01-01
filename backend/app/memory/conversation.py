@@ -22,3 +22,13 @@ class ConversationManager:
 
     def delete_conversation(self, conversation_id: str) -> None:
         self.repository.delete_conversation(conversation_id)
+
+    def list_conversations(self) -> list[dict[str, str]]:
+        return self.repository.list_conversations()
+
+    def rename_conversation(
+        self,
+        conversation_id: str,
+        title: str
+    ) -> None:
+        self.repository.rename_conversation(conversation_id, title)

@@ -1,8 +1,9 @@
 import sqlite3
 from contextlib import closing
 from pathlib import Path
-
+from backend.app.memory.migrations.runner import run_migrations
 from backend.app.memory.repositories.base import ConversationRepository
+
 
 
 class SQLiteConversationRepository:
@@ -21,7 +22,7 @@ class SQLiteConversationRepository:
         connection.execute("PRAGMA foreign_keys = ON")
         return connection
 
-    def _initialize_database(self):
+    def _initialize_database(self) -> None:
         with closing(self._connect()) as connection:
             with connection:
                 connection.execute("""
@@ -45,11 +46,16 @@ class SQLiteConversationRepository:
                     )
                 """)
 
+            run_migrations(connection)
+
     def create_conversation(self, conversation_id: str) -> None:
         with closing(self._connect()) as connection:
             with connection:
                 connection.execute(
-                    "INSERT INTO conversations (id) VALUES (?)",
+                    """
+                    INSERT INTO conversations (id, updated_at)
+                    VALUES (?, CURRENT_TIMESTAMP)
+                    """,
                     (conversation_id,)
                 )
 
@@ -105,6 +111,14 @@ class SQLiteConversationRepository:
                     """,
                     (conversation_id, role, content)
                 )
+                connection.execute(
+                    """
+                    UPDATE conversations
+                    SET updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                    """,
+                    (conversation_id,)
+                )
 
     def delete_conversation(self, conversation_id: str) -> None:
         with closing(self._connect()) as connection:
@@ -112,6 +126,45 @@ class SQLiteConversationRepository:
                 cursor = connection.execute(
                     "DELETE FROM conversations WHERE id = ?",
                     (conversation_id,)
+                )
+
+                if cursor.rowcount == 0:
+                    raise KeyError("Conversation not found")
+
+    def list_conversations(self) -> list[dict[str, str]]:
+        with closing(self._connect()) as connection:
+            rows = connection.execute(
+                """
+                SELECT id, title, created_at, updated_at
+                FROM conversations
+                ORDER BY updated_at DESC, created_at DESC
+                """
+            ).fetchall()
+
+            return [
+                {
+                    "id": conversation_id,
+                    "title": title,
+                    "created_at": created_at,
+                    "updated_at": updated_at
+                }
+                for conversation_id, title, created_at, updated_at in rows
+            ]
+
+    def rename_conversation(
+        self,
+        conversation_id: str,
+        title: str
+    ) -> None:
+        with closing(self._connect()) as connection:
+            with connection:
+                cursor = connection.execute(
+                    """
+                    UPDATE conversations
+                    SET title = ?, updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                    """,
+                    (title, conversation_id)
                 )
 
                 if cursor.rowcount == 0:
